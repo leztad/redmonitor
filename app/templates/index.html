@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoreo de Redes</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Sistema local</p>
+        <h1>Monitoreo de redes pro</h1>
+        <p class="subtitle">Monitoreo con alertas, gestión de dispositivos, checks HTTP/TCP/PING/SNMP y retención local.</p>
+      </div>
+      <div class="refresh-box">
+        <span class="label">Última actualización</span>
+        <strong id="last-update">{{ now }}</strong>
+      </div>
+    </header>
+
+    <section class="summary-grid" aria-label="Resúmenes">
+      <article class="card">
+        <p class="card-label">Dispositivos</p>
+        <h2 id="summary-total">{{ stats.total }}</h2>
+      </article>
+      <article class="card">
+        <p class="card-label">Online</p>
+        <h2 class="online" id="summary-online">{{ stats.online }}</h2>
+      </article>
+      <article class="card">
+        <p class="card-label">Offline</p>
+        <h2 class="offline" id="summary-offline">{{ stats.offline }}</h2>
+      </article>
+      <article class="card">
+        <p class="card-label">Alertas activas</p>
+        <h2 class="warning" id="summary-alerts">{{ stats.alerts }}</h2>
+      </article>
+    </section>
+
+    <section class="grid-two">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Agregar dispositivo</h2>
+            <p>Registra nuevos hosts y define el tipo de chequeo.</p>
+          </div>
+        </div>
+
+        <form id="device-form" class="device-form">
+          <label>
+            Nombre
+            <input type="text" name="name" required>
+          </label>
+          <label>
+            Host o URL
+            <input type="text" name="host" required placeholder="8.8.8.8 / example.com / http://host:8080">
+          </label>
+          <label>
+            Tipo de dispositivo
+            <select name="type">
+              <option value="router">router</option>
+              <option value="server">server</option>
+              <option value="switch">switch</option>
+              <option value="ap">ap</option>
+              <option value="host">host</option>
+            </select>
+          </label>
+          <label>
+            Tipo de chequeo
+            <select name="check_type">
+              <option value="http">HTTP</option>
+              <option value="tcp">TCP</option>
+              <option value="ping">PING</option>
+              <option value="snmp">SNMP</option>
+            </select>
+          </label>
+          <label>
+            Comunidad SNMP
+            <input type="text" name="snmp_community" value="public">
+          </label>
+          <div class="split-fields">
+            <label>
+              Umbral advertencia (ms)
+              <input type="number" name="warning_threshold" value="150">
+            </label>
+            <label>
+              Umbral crítico (ms)
+              <input type="number" name="critical_threshold" value="300">
+            </label>
+          </div>
+          <label class="inline-toggle">
+            <input type="checkbox" name="enabled" checked>
+            Habilitado
+          </label>
+          <button type="submit" class="primary-btn">Guardar dispositivo</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Alertas activas</h2>
+            <p>Eventos críticos y advertencias pendientes.</p>
+          </div>
+          <button id="refreshBtn" class="primary-btn">Refrescar</button>
+        </div>
+        <div id="alerts-list" class="alerts-list">
+          {% for alert in active_alerts %}
+          <article class="alert-item {{ alert[1] }}">
+            <div>
+              <p class="alert-level">{{ alert[1]|upper }}</p>
+              <h3>{{ alert[5] }} - {{ alert[2] }}</h3>
+              <p class="alert-meta">{{ alert[3] }}</p>
+            </div>
+            <button class="secondary-btn" data-alert-id="{{ alert[0] }}">Ack</button>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Escaneo de segmento</h2>
+          <p>Selecciona una interfaz local y el bloque de direcciones a descubrir.</p>
+        </div>
+      </div>
+
+      <form id="scan-form" class="device-form">
+        <label>
+          Interfaz de red
+          <select name="interface_name" required>
+            {% for iface in interfaces %}
+            <option value="{{ iface.name }}">{{ iface.name }} - {{ iface.addresses|join(', ') }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Segmento de red
+          <input type="text" name="segment" placeholder="192.168.1.0/24" required>
+        </label>
+        <button type="submit" class="primary-btn">Escanear segmento</button>
+      </form>
+
+      <div id="scan-results"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Dispositivos monitorizados</h2>
+          <p>Estado actual, latencia y controles.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Host</th>
+              <th>Tipo</th>
+              <th>Chequeo</th>
+              <th>Estado</th>
+              <th>Latencia (ms)</th>
+              <th>Última comprobación</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="device-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
